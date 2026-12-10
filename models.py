@@ -128,3 +128,45 @@ results_df = pd.DataFrame(results).set_index('Model')
 print("\n=== FINAL COMPARISON ===")
 print(results_df.round(3))
 results_df.to_csv('figures/model_comparison.csv')
+# 6. Plot ALL Confusion Matrices as Figures
+fig, axes = plt.subplots(1, 3, figsize=(15, 4))
+for ax, (name, cm) in zip(axes, cms):
+    sns.heatmap(cm, annot=True, fmt='d', cmap='Blues', ax=ax)
+    ax.set_title(f'Confusion Matrix: {name} (Tuned)')
+    ax.set_ylabel('Actual')
+    ax.set_xlabel('Predicted')
+plt.tight_layout()
+plt.savefig('figures/08_confusion_matrices.png', bbox_inches='tight')
+plt.close()
+
+# 7. Plot Combined ROC Curves
+plt.figure(figsize=(8, 6))
+for name, model in tuned_models.items():
+    y_prob = model.predict_proba(X_test)[:, 1]
+    fpr, tpr, _ = roc_curve(y_test, y_prob)
+    auc = roc_auc_score(y_test, y_prob)
+    plt.plot(fpr, tpr, label=f'{name} (AUC = {auc:.3f})')
+plt.plot([0, 1], [0, 1], 'k--')
+plt.xlabel('False Positive Rate')
+plt.ylabel('True Positive Rate')
+plt.title('ROC Curves for Tuned Models')
+plt.legend()
+plt.savefig('figures/09_roc_curves.png', bbox_inches='tight')
+plt.close()
+
+# 8. Feature Importance for Random Forest
+final_rf = tuned_models["Random Forest"]
+ohe = final_rf.named_steps['prep'].named_transformers_['cat']
+cat_names = ohe.get_feature_names_out(categorical_features)
+all_features = numeric_features + list(cat_names)
+importances = final_rf.named_steps['clf'].feature_importances_
+feat_imp = pd.Series(importances, index=all_features).sort_values(ascending=False)
+
+plt.figure(figsize=(10, 6))
+feat_imp.head(10).plot(kind='barh')
+plt.title('Top 10 Feature Importances (Tuned Random Forest)')
+plt.gca().invert_yaxis()
+plt.savefig('figures/10_feature_importance.png', bbox_inches='tight')
+plt.close()
+
+print("\nAll models trained. Figures saved successfully.")
