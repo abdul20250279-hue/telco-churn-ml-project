@@ -38,3 +38,93 @@ preprocessor = ColumnTransformer(transformers=[
     ('num', numeric_transformer, numeric_features), 
     ('cat', OneHotEncoder(handle_unknown='ignore'), categorical_features)
 ])
+# 3. Pipelines
+cv = StratifiedKFold(n_splits=3, shuffle=True, random_state=42)
+knn_pipe = ImbPipeline([('prep', preprocessor), ('smote', SMOTE(random_state=42)), ('clf', KNeighborsClassifier())])
+lr_pipe = Pipeline([('prep', preprocessor), ('clf', LogisticRegression(class_weight='balanced', max_iter=1000))])
+rf_pipe = Pipeline([('prep', preprocessor), ('clf', RandomForestClassifier(class_weight='balanced', random_state=42))])
+
+knn_grid = {'clf__n_neighbors': [3, 7, 11], 'clf__weights': ['uniform', 'distance']}
+lr_grid = {'clf__C': [0.1, 1.0, 10.0]}
+rf_grid = {'clf__n_estimators': [100, 200], 'clf__max_depth': [10, 20]}
+
+def evaluate_model(model, name, is_baseline=False):
+    y_pred = model.predict(X_test)
+    y_prob = model.predict_proba(X_test)[:, 1]
+    report = classification_report(y_test, y_pred, output_dict=True)
+    setting = "Baseline" if is_baseline else "Tuned"
+    return {'Model': f"{name} ({setting})", 'Accuracy': report['accuracy'], 'Precision': report['1']['precision'],
+            'Recall': report['1']['recall'], 'F1-Score': report['1']['f1-score'], 'ROC-AUC': roc_auc_score(y_test, y_prob)}
+
+# 4. Train & Tune
+results = []
+tuned_models = {}
+cms = []
+models_to_tune = [("KNN", knn_pipe, knn_grid), ("Logistic Regression", lr_pipe, lr_grid), ("Random Forest", rf_pipe, rf_grid)]
+
+for name, pipe, grid in models_to_tune:
+    pipe.fit(X_train, y_train)
+    results.append(evaluate_model(pipe, name, is_baseline=True))
+    
+    gs = GridSearchCV(pipe, grid, cv=cv, scoring='roc_auc', n_jobs=-1)
+    gs.fit(X_train, y_train)
+    best_model = gs.best_estimator_
+    tuned_models[name] = best_model
+    
+    print(f"\nBest Hyperparameters for {name}: {gs.best_params_}")
+    results.append(evaluate_model(best_model, name, is_baseline=False))
+    cms.append((name, confusion_matrix(y_test, best_model.predict(X_test))))
+
+# Save the RF model
+joblib.dump(tuned_models["Random Forest"], 'best_rf_model.joblib')
+
+# 5. Save Results
+results_df = pd.DataFrame(results).set_index('Model')
+print("\n=== FINAL COMPARISON ===")
+print(results_df.round(3))
+results_df.to_csv('figures/model_comparison.csv')
+# 3. Pipelines
+cv = StratifiedKFold(n_splits=3, shuffle=True, random_state=42)
+knn_pipe = ImbPipeline([('prep', preprocessor), ('smote', SMOTE(random_state=42)), ('clf', KNeighborsClassifier())])
+lr_pipe = Pipeline([('prep', preprocessor), ('clf', LogisticRegression(class_weight='balanced', max_iter=1000))])
+rf_pipe = Pipeline([('prep', preprocessor), ('clf', RandomForestClassifier(class_weight='balanced', random_state=42))])
+
+knn_grid = {'clf__n_neighbors': [3, 7, 11], 'clf__weights': ['uniform', 'distance']}
+lr_grid = {'clf__C': [0.1, 1.0, 10.0]}
+rf_grid = {'clf__n_estimators': [100, 200], 'clf__max_depth': [10, 20]}
+
+def evaluate_model(model, name, is_baseline=False):
+    y_pred = model.predict(X_test)
+    y_prob = model.predict_proba(X_test)[:, 1]
+    report = classification_report(y_test, y_pred, output_dict=True)
+    setting = "Baseline" if is_baseline else "Tuned"
+    return {'Model': f"{name} ({setting})", 'Accuracy': report['accuracy'], 'Precision': report['1']['precision'],
+            'Recall': report['1']['recall'], 'F1-Score': report['1']['f1-score'], 'ROC-AUC': roc_auc_score(y_test, y_prob)}
+
+# 4. Train & Tune
+results = []
+tuned_models = {}
+cms = []
+models_to_tune = [("KNN", knn_pipe, knn_grid), ("Logistic Regression", lr_pipe, lr_grid), ("Random Forest", rf_pipe, rf_grid)]
+
+for name, pipe, grid in models_to_tune:
+    pipe.fit(X_train, y_train)
+    results.append(evaluate_model(pipe, name, is_baseline=True))
+    
+    gs = GridSearchCV(pipe, grid, cv=cv, scoring='roc_auc', n_jobs=-1)
+    gs.fit(X_train, y_train)
+    best_model = gs.best_estimator_
+    tuned_models[name] = best_model
+    
+    print(f"\nBest Hyperparameters for {name}: {gs.best_params_}")
+    results.append(evaluate_model(best_model, name, is_baseline=False))
+    cms.append((name, confusion_matrix(y_test, best_model.predict(X_test))))
+
+# Save the RF model
+joblib.dump(tuned_models["Random Forest"], 'best_rf_model.joblib')
+
+# 5. Save Results
+results_df = pd.DataFrame(results).set_index('Model')
+print("\n=== FINAL COMPARISON ===")
+print(results_df.round(3))
+results_df.to_csv('figures/model_comparison.csv')
