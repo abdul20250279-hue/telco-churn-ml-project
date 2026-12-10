@@ -25,7 +25,7 @@ df['TotalCharges'] = pd.to_numeric(df['TotalCharges'], errors='coerce')
 df.drop('customerID', axis=1, inplace=True)
 df['Churn'] = df['Churn'].map({'Yes': 1, 'No': 0})
 
-X = df.drop('Churn', axis=1)
+X = df.drop(['Churn','gender'], axis=1)
 y = df['Churn']
 X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, stratify=y, random_state=42)
 
@@ -38,6 +38,7 @@ preprocessor = ColumnTransformer(transformers=[
     ('num', numeric_transformer, numeric_features), 
     ('cat', OneHotEncoder(handle_unknown='ignore'), categorical_features)
 ])
+
 # 3. Pipelines
 cv = StratifiedKFold(n_splits=3, shuffle=True, random_state=42)
 knn_pipe = ImbPipeline([('prep', preprocessor), ('smote', SMOTE(random_state=42)), ('clf', KNeighborsClassifier())])
