@@ -82,7 +82,7 @@ joblib.dump(tuned_models["Random Forest"], 'best_rf_model.joblib')
 # 5. Save Results
 results_df = pd.DataFrame(results).set_index('Model')
 print("\n=== FINAL COMPARISON ===")
-print(results_df.round(3))
+print(results_df.round(3).to_string())
 results_df.to_csv('figures/model_comparison.csv')
 # 6. Plot ALL Confusion Matrices as Figures
 fig, axes = plt.subplots(1, 3, figsize=(15, 4))
@@ -117,6 +117,10 @@ cat_names = ohe.get_feature_names_out(categorical_features)
 all_features = numeric_features + list(cat_names)
 importances = final_rf.named_steps['clf'].feature_importances_
 feat_imp = pd.Series(importances, index=all_features).sort_values(ascending=False)
+
+print("\n=== TOP 10 FEATURE IMPORTANCES (Tuned Random Forest) ===")
+print(feat_imp.head(10).round(4).to_string())
+feat_imp.head(10).to_csv('figures/feature_importance_top10.csv')
 
 plt.figure(figsize=(10, 6))
 feat_imp.head(10).plot(kind='barh')

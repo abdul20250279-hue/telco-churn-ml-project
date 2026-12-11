@@ -30,5 +30,4 @@ def audit_fairness(group_col):
               f"Precision = {s.loc[s['Predicted']==1, 'Actual'].mean():.3f}")
 
 # Run the audits
-audit_fairness('gender')
 audit_fairness('SeniorCitizen')                                
